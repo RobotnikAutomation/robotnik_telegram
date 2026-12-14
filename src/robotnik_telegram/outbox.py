@@ -70,9 +70,12 @@ class Outbox:
             count = self.db.execute("SELECT value FROM metadata WHERE key='batch_count'").fetchone()
             count = int(count[0]) + 1 if count else 1
             self.db.execute("INSERT OR REPLACE INTO metadata VALUES ('last_attempt',?)", (now,))
-            if count >= self.batch_size:
-                self.db.execute("INSERT OR REPLACE INTO metadata VALUES ('batch_until',?)", (now + self.batch_interval,))
-                count = 0
+            if count >= self.batch_size or (not success and retry_after > 0):
+                pause = max(self.batch_interval if count >= self.batch_size else 0,
+                            retry_after if not success else 0)
+                self.db.execute("INSERT OR REPLACE INTO metadata VALUES ('batch_until',?)", (now + pause,))
+                if count >= self.batch_size:
+                    count = 0
             self.db.execute("INSERT OR REPLACE INTO metadata VALUES ('batch_count',?)", (count,))
 
     def close(self):
