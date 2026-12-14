@@ -156,7 +156,18 @@ class MSGManager(RComponent):
             files = []
             for path in req.files_to_upload:
                 with open(path, 'rb') as stream:
-                    files.append((os.path.basename(path), stream.read()))
+                    content = stream.read()
+                extension = os.path.splitext(path)[1].lower()
+                if extension in ('.png', '.jpg', '.jpeg'):
+                    limit = 9_900_000
+                elif extension in ('.mkv', '.mp4', '.avi'):
+                    limit = 49_900_000
+                else:
+                    limit = None
+                if limit is not None and len(content) > limit:
+                    response.ret.message = 'Telegram attachment exceeds upload size limit: %s' % os.path.basename(path)
+                    return response
+                files.append((os.path.basename(path), content))
             job = self.outbox.enqueue(telegram['To'], req.status.message, files)
             if job is None:
                 response.ret.code = -3
