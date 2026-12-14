@@ -51,10 +51,12 @@ class Outbox:
             times = dict(self.db.execute("SELECT key,value FROM metadata WHERE key IN ('last_attempt','batch_until')"))
             if now < times.get('last_attempt', -float('inf')) + self.message_interval or now < times.get('batch_until', 0):
                 return None
-            row = self.db.execute("""SELECT o.id,o.recipient,o.kind,o.name,o.content,o.next_attempt
+            row = self.db.execute("""SELECT o.id,o.next_attempt
                 FROM operations o JOIN jobs j ON j.id=o.job_id
                 WHERE j.status='pending' AND o.status='pending' AND j.created > ? ORDER BY j.id,o.id LIMIT 1""", (now - 30 * 86400,)).fetchone()
-            return row[:5] if row and row[5] <= now else None
+            if not row or row[1] > now:
+                return None
+            return self.db.execute("SELECT id,recipient,kind,name,content FROM operations WHERE id=?", (row[0],)).fetchone()
 
     def record(self, operation, success, error='', retry_after=0, now=None):
         now = time.time() if now is None else now
