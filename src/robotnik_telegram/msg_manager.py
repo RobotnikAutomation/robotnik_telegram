@@ -104,10 +104,11 @@ class MSGManager(RComponent):
             -1: if there's any problem or the component is running
         """
 
-        if self.outbox:
+        result = RComponent.shutdown(self)
+        if result == 0 and self.outbox:
             self.outbox.close()
             self.outbox = None
-        return RComponent.shutdown(self)
+        return result
 
     def all_state(self):
         if self.outbox:
