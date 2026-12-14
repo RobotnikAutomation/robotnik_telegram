@@ -144,6 +144,8 @@ class MSGManager(RComponent):
             response.ret.message = 'Node is not ready'
             return response
         telegram = self.build_telegram(req)
+        if telegram and isinstance(telegram.get('To'), str):
+            telegram['To'] = [telegram['To']]
         if not telegram or not telegram['To'] or not self.check_recipients(telegram['To']):
             response.ret.message = 'Invalid or empty recipients'
             return response
