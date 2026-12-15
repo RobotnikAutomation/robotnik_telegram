@@ -3,3 +3,11 @@ telegram:
   default_recipients: 
       - ""
  
+  # Each API operation (message or file, per recipient) counts as an attempt.
+  outbox_path: '~/.ros/robotnik_telegram/outbox.sqlite3'
+  queue_max_len: 1000
+  batch_size: 10
+  batch_interval: 60
+  time_between_messages: 5
+  retry_interval: 60
+  timeout: 10
